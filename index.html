@@ -5,98 +5,102 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kata Quest — 马来文生字冒险</title>
 <style>
-  /* ====== 颜色（想换主题改这里）====== */
   :root{
-    --bg1:#1b2a4a; --bg2:#0e1830;
-    --panel:#ffffff; --ink:#23314d; --muted:#7c8aa6;
-    --grass:#7cc36a; --grass2:#6fb85e; --wall:#5a6b8c; --path:#d8c89a;
+    --panel:#fff; --ink:#23314d; --muted:#7c8aa6;
     --gold:#f5b301; --hp:#ff5d5d; --exp:#4ec5ff; --accent:#6c5ce7; --good:#22b573;
+    --sky1:#aee4ff; --sky2:#d8f3ff; --ground:#7cc36a; --ground2:#5fa248; --dirt:#a9743f;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;
      font-family:-apple-system,"PingFang SC","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;}
   html,body{height:100%;}
-  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:12px;
-    background:radial-gradient(circle at 50% 0%,var(--bg1),var(--bg2));}
-  #game{width:100%;max-width:430px;}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:10px;background:#0e1830;}
+  #game{width:100%;max-width:460px;}
 
-  /* ====== 顶部状态栏 ====== */
-  #hud{background:var(--panel);border-radius:16px 16px 0 0;padding:10px 14px;display:flex;flex-direction:column;gap:7px;}
-  .hud-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);font-weight:600;}
-  .hud-row .grow{flex:1;}
+  /* HUD */
+  #hud{background:var(--panel);border-radius:16px 16px 0 0;padding:9px 13px;display:flex;flex-direction:column;gap:6px;}
+  .hud-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);font-weight:700;}
   .bar{height:9px;border-radius:6px;background:#e7ebf2;overflow:hidden;flex:1;}
   .bar > span{display:block;height:100%;border-radius:6px;transition:width .3s;}
-  .chip{background:#f1f3f8;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;}
+  .chip{background:#f1f3f8;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap;}
 
-  /* ====== 地图 ====== */
-  #stage{position:relative;background:var(--bg2);border-radius:0 0 0 0;overflow:hidden;}
-  #map{display:grid;gap:0;width:100%;}
-  .tile{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:min(6vw,26px);position:relative;}
-  .t-grass{background:var(--grass);} .t-grass.alt{background:var(--grass2);}
-  .t-wall{background:var(--wall);} .t-path{background:var(--path);}
-  .actor{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(6.4vw,28px);
-    transition:transform .12s;z-index:2;}
+  /* 横版场景 */
+  #scene{position:relative;height:230px;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2));}
+  #world{position:absolute;left:0;top:0;height:100%;will-change:transform;}
+  .ground{position:absolute;left:0;bottom:0;height:54px;width:100%;
+    background:linear-gradient(180deg,var(--ground),var(--ground2) 40%,var(--dirt));border-top:4px solid #5a8f3a;}
+  .cloud{position:absolute;font-size:30px;opacity:.9;}
+  .tree{position:absolute;bottom:50px;font-size:40px;}
+  .flag{position:absolute;bottom:54px;font-size:42px;}
+  .enemy{position:absolute;bottom:54px;font-size:38px;transition:transform .15s;}
+  .enemy.hit{transform:translateY(-6px) scale(1.1);}
 
-  /* ====== 控制 ====== */
-  #controls{background:var(--panel);border-radius:0 0 16px 16px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
-  #dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:5px;}
-  #dpad button{border:none;background:#eef0f6;border-radius:11px;font-size:20px;color:var(--ink);cursor:pointer;}
-  #dpad button:active{background:#dfe3ee;transform:scale(.94);}
-  #dpad .sp{visibility:hidden;}
-  .side-btns{display:flex;flex-direction:column;gap:8px;}
-  .pill{border:none;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:800;cursor:pointer;color:#fff;}
-  .pill.shop{background:var(--gold);} .pill.save{background:#9aa6bd;}
+  /* 角色（分层换装）*/
+  #hero{position:absolute;bottom:54px;width:46px;height:60px;}
+  #hero .layer{position:absolute;left:50%;transform:translateX(-50%);line-height:1;}
+  #hero .body{bottom:0;font-size:38px;}
+  #hero .hat{bottom:30px;font-size:24px;}
+  #hero .weapon{bottom:6px;left:auto;right:-10px;transform:none;font-size:22px;}
+  #hero .cape{bottom:4px;left:-10px;transform:none;font-size:26px;z-index:-1;opacity:.95;}
+  #hero.walk{animation:bob .35s infinite;}
+  @keyframes bob{50%{transform:translateY(-3px);}}
+  .level-tag{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;
+    background:rgba(0,0,0,.4);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;white-space:nowrap;}
+
+  /* 控制 */
+  #controls{background:var(--panel);border-radius:0 0 16px 16px;padding:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .move-btns{display:flex;gap:8px;}
+  .mbtn{width:58px;height:50px;border:none;background:#eef0f6;border-radius:13px;font-size:22px;color:var(--ink);cursor:pointer;}
+  .mbtn:active{background:#dfe3ee;transform:scale(.95);}
+  .pill{border:none;border-radius:12px;padding:11px 15px;font-size:14px;font-weight:800;cursor:pointer;color:#fff;}
+  .pill.shop{background:var(--gold);} .pill.reset{background:#9aa6bd;font-size:12px;padding:9px 11px;}
   .pill:active{transform:scale(.96);}
 
-  /* ====== 浮层（战斗 / 商店 / 胜利）====== */
-  .overlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;
-    background:rgba(8,14,30,.72);backdrop-filter:blur(3px);}
+  /* 浮层 */
+  .overlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(8,14,30,.74);backdrop-filter:blur(3px);}
   .overlay.show{display:flex;}
-  .card{background:var(--panel);border-radius:20px;padding:20px;max-width:400px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.45);}
+  .card{background:var(--panel);border-radius:20px;padding:18px;max-width:410px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.45);}
 
-  /* 战斗 */
-  .enemy{text-align:center;margin-bottom:6px;}
-  .enemy .face{font-size:54px;line-height:1;}
-  .enemy .ehp{height:10px;border-radius:6px;background:#e7ebf2;overflow:hidden;margin:8px auto 0;max-width:220px;}
-  .enemy .ehp > span{display:block;height:100%;background:var(--hp);transition:width .3s;}
-  .q-prompt{text-align:center;color:var(--muted);font-size:13px;margin:14px 0 4px;}
-  .q-word{text-align:center;font-size:30px;font-weight:800;color:var(--ink);letter-spacing:1px;margin-bottom:14px;}
-  .opts{display:flex;flex-direction:column;gap:9px;}
-  .opt{border:2px solid #e7ebf2;background:#fafbfe;border-radius:13px;padding:13px;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer;text-align:center;transition:.12s;}
+  .enemy-top{text-align:center;}
+  .enemy-top .face{font-size:50px;line-height:1;}
+  .enemy-top .ehp{height:9px;border-radius:6px;background:#e7ebf2;overflow:hidden;margin:7px auto 0;max-width:200px;}
+  .enemy-top .ehp > span{display:block;height:100%;background:var(--hp);transition:width .3s;}
+  .q-prompt{text-align:center;color:var(--muted);font-size:13px;margin:12px 0 4px;}
+  .q-word{text-align:center;font-size:26px;font-weight:800;color:var(--ink);letter-spacing:1px;margin-bottom:12px;line-height:1.35;}
+  .q-word .blank{color:var(--accent);border-bottom:3px solid var(--accent);padding:0 14px;}
+  .q-hint{text-align:center;color:var(--muted);font-size:13px;margin:-6px 0 12px;}
+  .opts{display:flex;flex-direction:column;gap:8px;}
+  .opt{border:2px solid #e7ebf2;background:#fafbfe;border-radius:12px;padding:12px;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer;text-align:center;transition:.12s;}
   .opt:active{transform:scale(.98);}
   .opt.correct{background:#e7f8ef;border-color:var(--good);color:#137a4e;}
   .opt.wrong{background:#fdecec;border-color:#f0a0a0;color:#b13b3b;}
-  .opt.gone{opacity:.32;pointer-events:none;}
-  .feedback{margin-top:14px;text-align:center;font-size:14px;font-weight:600;min-height:22px;}
-  .hintbox{margin-top:10px;background:#fff7e0;border:1px solid #f3dd9a;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#8a6d1a;display:none;}
+  .opt.gone{opacity:.3;pointer-events:none;}
+  .feedback{margin-top:12px;text-align:center;font-size:14px;font-weight:600;min-height:20px;}
+  .hintbox{margin-top:9px;background:#fff7e0;border:1px solid #f3dd9a;border-radius:12px;padding:9px 11px;font-size:13px;color:#8a6d1a;display:none;}
   .hintbox.show{display:block;}
-  .battle-next{margin-top:14px;width:100%;border:none;border-radius:13px;padding:13px;font-size:15px;font-weight:800;color:#fff;background:var(--accent);cursor:pointer;display:none;}
+  .battle-next{margin-top:12px;width:100%;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:800;color:#fff;background:var(--accent);cursor:pointer;display:none;}
   .battle-next.show{display:block;}
 
+  /* Boss 计时条 */
+  .timer{height:12px;border-radius:6px;background:#e7ebf2;overflow:hidden;margin:10px 0 4px;}
+  .timer > span{display:block;height:100%;background:linear-gradient(90deg,#22b573,#f5b301,#ff5d5d);transition:width .1s linear;}
+  .fire{position:absolute;font-size:40px;opacity:0;}
+
   /* 商店 */
-  .shop-title{font-size:18px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
-  .shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .item{border:2px solid #e7ebf2;border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;}
-  .item .ic{font-size:34px;}
-  .item .nm{font-size:13px;font-weight:700;color:var(--ink);margin:6px 0 3px;}
-  .item .pr{font-size:13px;font-weight:700;color:#b8860b;}
+  .shop-title{font-size:17px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+  .shop-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;}
+  .item{border:2px solid #e7ebf2;border-radius:13px;padding:10px 5px;text-align:center;cursor:pointer;}
+  .item .ic{font-size:30px;} .item .nm{font-size:12px;font-weight:700;color:var(--ink);margin:5px 0 2px;}
+  .item .pr{font-size:12px;font-weight:700;color:#b8860b;}
   .item.owned{border-color:var(--good);background:#f0faf4;}
   .item.equipped{border-color:var(--accent);background:#f1efff;}
   .item.cant{opacity:.5;}
-  .close-btn{margin-top:14px;width:100%;border:none;border-radius:13px;padding:12px;font-size:15px;font-weight:800;color:var(--ink);background:#eef0f6;cursor:pointer;}
+  .close-btn{margin-top:12px;width:100%;border:none;border-radius:12px;padding:11px;font-size:15px;font-weight:800;color:var(--ink);background:#eef0f6;cursor:pointer;}
 
-  /* 通用 toast */
-  #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-80px);z-index:50;
-    background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;font-weight:700;
-    opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;}
+  #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%) translateY(-80px);z-index:50;background:var(--ink);color:#fff;padding:9px 17px;border-radius:20px;font-size:14px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;}
   #toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
-
-  /* 胜利 */
-  #win .big{font-size:60px;text-align:center;}
-  #win h2{text-align:center;font-size:24px;color:var(--ink);margin:6px 0;}
+  #win .big{font-size:56px;text-align:center;} #win h2{text-align:center;font-size:22px;color:var(--ink);margin:6px 0;}
   #win p{text-align:center;color:var(--muted);font-size:14px;margin-bottom:14px;}
   #confetti{position:fixed;inset:0;pointer-events:none;z-index:40;}
-
-  .hint-toast{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;}
 </style>
 </head>
 <body>
@@ -104,406 +108,429 @@
   <div id="hud">
     <div class="hud-row">
       <span class="chip" id="lvl">Lv 1</span>
-      <span style="color:var(--exp);">EXP</span>
-      <div class="bar"><span id="expbar" style="background:var(--exp);width:0%"></span></div>
+      <span style="color:var(--exp);">EXP</span><div class="bar"><span id="expbar" style="background:var(--exp);width:0%"></span></div>
     </div>
     <div class="hud-row">
-      <span style="color:var(--hp);">❤️</span>
-      <div class="bar"><span id="hpbar" style="background:var(--hp);width:100%"></span></div>
-      <span class="grow"></span>
+      <span style="color:var(--hp);">❤️</span><div class="bar"><span id="hpbar" style="background:var(--hp);width:100%"></span></div>
       <span class="chip">🪙 <span id="coins">0</span></span>
     </div>
   </div>
 
-  <div id="stage"><div id="map"></div></div>
+  <div id="scene">
+    <div class="level-tag" id="levelTag">Bab 1 · Level 1</div>
+    <div id="world">
+      <div class="ground"></div>
+      <div id="hero">
+        <div class="layer cape" id="lCape"></div>
+        <div class="layer body">🧒</div>
+        <div class="layer hat" id="lHat"></div>
+        <div class="layer weapon" id="lWeapon"></div>
+      </div>
+    </div>
+  </div>
 
   <div id="controls">
-    <div id="dpad">
-      <button class="sp"></button><button data-dir="up">▲</button><button class="sp"></button>
-      <button data-dir="left">◀</button><button class="sp"></button><button data-dir="right">▶</button>
-      <button class="sp"></button><button data-dir="down">▼</button><button class="sp"></button>
+    <div class="move-btns">
+      <button class="mbtn" data-dir="-1">◀</button>
+      <button class="mbtn" data-dir="1">▶</button>
     </div>
-    <div class="side-btns">
+    <div style="display:flex;gap:8px;">
       <button class="pill shop" id="openShop">🛒 商店</button>
-      <button class="pill save" id="resetBtn">↺ 重来</button>
+      <button class="pill reset" id="resetBtn">↺</button>
     </div>
   </div>
 </div>
 
-<!-- 战斗 -->
-<div class="overlay" id="battle">
-  <div class="card">
-    <div class="enemy">
-      <div class="face" id="enemyFace">👾</div>
-      <div class="ehp"><span id="enemyHp" style="width:100%"></span></div>
-    </div>
-    <div class="q-prompt">这个马来字是什么意思？</div>
-    <div class="q-word" id="qWord">—</div>
-    <div class="opts" id="opts"></div>
-    <div class="hintbox" id="hintbox"></div>
-    <div class="feedback" id="feedback"></div>
-    <button class="battle-next" id="battleNext">继续 ▶</button>
-  </div>
-</div>
+<!-- 普通战斗 -->
+<div class="overlay" id="battle"><div class="card">
+  <div class="enemy-top"><div class="face" id="enemyFace">👾</div><div class="ehp"><span id="enemyHp" style="width:100%"></span></div></div>
+  <div class="q-prompt" id="qPrompt">这个马来字是什么意思？</div>
+  <div class="q-word" id="qWord">—</div>
+  <div class="q-hint" id="qHint"></div>
+  <div class="opts" id="opts"></div>
+  <div class="hintbox" id="hintbox"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="battle-next" id="battleNext">继续 ▶</button>
+</div></div>
+
+<!-- Boss 龙战（计时）-->
+<div class="overlay" id="boss"><div class="card">
+  <div class="enemy-top"><div class="face" id="bossFace">🐲</div><div class="ehp"><span id="bossHp" style="width:100%"></span></div></div>
+  <div class="q-prompt">🔥 龙喷出一个字！快在时间内答对它的意思：</div>
+  <div class="q-word" id="bossWord">—</div>
+  <div class="timer"><span id="bossTimer" style="width:100%"></span></div>
+  <div class="opts" id="bossOpts"></div>
+  <div class="feedback" id="bossFb"></div>
+  <button class="battle-next" id="bossNext">继续 🔥</button>
+</div></div>
 
 <!-- 商店 -->
-<div class="overlay" id="shop">
-  <div class="card">
-    <div class="shop-title"><span>🛒 装备商店</span><span class="chip">🪙 <span id="shopCoins">0</span></span></div>
-    <div class="shop-grid" id="shopGrid"></div>
-    <button class="close-btn" id="closeShop">关闭</button>
-  </div>
-</div>
+<div class="overlay" id="shop"><div class="card">
+  <div class="shop-title"><span>🛒 装备商店</span><span class="chip">🪙 <span id="shopCoins">0</span></span></div>
+  <div class="shop-grid" id="shopGrid"></div>
+  <button class="close-btn" id="closeShop">关闭（穿上的装备会出现在身上）</button>
+</div></div>
 
 <!-- 胜利 -->
-<div class="overlay" id="win">
-  <div class="card">
-    <div class="big">👑🎉</div>
-    <h2>你打败了大 Boss！</h2>
-    <p id="winMsg">你靠自己的实力通关了 —— 这些字，你真的会了。</p>
-    <button class="close-btn" id="playAgain" style="background:var(--accent);color:#fff;">再玩一次 ↺</button>
-  </div>
-</div>
+<div class="overlay" id="win"><div class="card">
+  <div class="big">👑🎉</div><h2>你打败了喷火龙！</h2>
+  <p id="winMsg">Chapter 1 通关！这些字你真的会了。</p>
+  <button class="close-btn" id="nextChapterBtn" style="background:var(--accent);color:#fff;">再玩一次 ↺</button>
+</div></div>
 
 <div id="toast"></div>
 <canvas id="confetti"></canvas>
 
 <script>
 /* =====================================================================
-   Kata Quest — 马来文生字冒险 RPG (MVP)
-   设计原则（来自调研 + Reeve 拍板）：
-   · 答错绝不扣 exp/金币，只「这次没拿到」→ 温柔给答案 → 重试
-   · 提示阶梯：错→给提示+例句→再错→变 2 选 1，永远不卡死
-   · 间隔重复：答错的字会更快回来考；答对的推远
-   · Boss 只考你已经答对过的字（胜利巡游，不立新墙）
-   · 引擎与词库分离 —— 想加字、换年级，只改下面 WORDS 就好
+   Kata Quest v2 — 横版生字冒险 RPG
+   设计原则（调研 + Reeve 拍板，全保留）：
+   · 答错不扣 → 温柔给答案 → 重试  · 提示阶梯永不卡死
+   · 间隔重复（答错的字更快回来）  · 词库 / 关卡分离，加内容只改下面的数据
+   · Boss 计时战只考「已答对过的字」，超时不致命（守信心）
+   · 角色 + 场景原创，只借「横版闯关」感觉，不抄任天堂
    ===================================================================== */
 
-/* ---------- 词库（加字 / 换年级只动这里）---------- */
+/* ---------- 词库（加字 / 换年级只改这里）---------- */
 const WORDS = [
-  { word:'gigih',     meaning:'坚毅勤奋', wrong:['害怕','美丽','快速'],   hint:'g 开头，形容一个人很努力不放弃', eg:'Dia gigih belajar setiap hari.' },
-  { word:'jujur',     meaning:'诚实',     wrong:['懒惰','凶恶','吵闹'],   hint:'j 开头，不说谎就是这个', eg:'Budak jujur tidak menipu.' },
-  { word:'berani',    meaning:'勇敢',     wrong:['伤心','安静','寒冷'],   hint:'b 开头，不怕困难', eg:'Dia berani menghadapi cabaran.' },
-  { word:'rajin',     meaning:'勤劳',     wrong:['睡觉','骄傲','迟到'],   hint:'r 开头，很勤快地做事', eg:'Murid rajin membuat kerja rumah.' },
-  { word:'sabar',     meaning:'有耐心',   wrong:['生气','贪心','糊涂'],   hint:'s 开头，不急、慢慢等', eg:'Ibu sabar mengajar anaknya.' },
-  { word:'ramah',     meaning:'友善',     wrong:['冷漠','危险','沉重'],   hint:'r 开头，对人很亲切', eg:'Cikgu ramah kepada murid.' },
-  { word:'sopan',     meaning:'有礼貌',   wrong:['粗鲁','胆小','肮脏'],   hint:'s 开头，懂得尊重别人', eg:'Anak sopan menghormati orang tua.' },
-  { word:'bijak',     meaning:'聪明',     wrong:['笨拙','软弱','悲伤'],   hint:'b 开头，头脑很灵', eg:'Pelajar bijak menyelesaikan masalah.' },
-  { word:'setia',     meaning:'忠诚',     wrong:['背叛','慌张','疲倦'],   hint:'s 开头，一直对人忠心', eg:'Anjing setia kepada tuannya.' },
-  { word:'tabah',     meaning:'坚强不屈', wrong:['脆弱','吝啬','马虎'],   hint:'t 开头，遇到苦也不倒下', eg:'Dia tabah menghadapi kesusahan.' },
-  { word:'ikhlas',    meaning:'真诚',     wrong:['假意','嫉妒','骄横'],   hint:'i 开头，真心实意不求回报', eg:'Dia ikhlas membantu rakan.' },
-  { word:'prihatin',  meaning:'关心体恤', wrong:['冷酷','贪婪','急躁'],   hint:'p 开头，会替别人着想', eg:'Cikgu prihatin tentang murid.' },
-  { word:'yakin',     meaning:'有信心',   wrong:['怀疑','害羞','疲惫'],   hint:'y 开头，相信自己做得到', eg:'Dia yakin akan berjaya.' },
-  { word:'amanah',    meaning:'守信可靠', wrong:['欺诈','懒散','骄傲'],   hint:'a 开头，被信任、守承诺', eg:'Pekerja amanah menjaga wang.' },
+  { word:'gigih',    meaning:'坚毅勤奋', wrong:['害怕','美丽','快速'], hint:'g 开头，努力不放弃', eg:'Dia ___ belajar setiap hari.' },
+  { word:'jujur',    meaning:'诚实',     wrong:['懒惰','凶恶','吵闹'], hint:'j 开头，不说谎',     eg:'Budak ___ tidak menipu.' },
+  { word:'berani',   meaning:'勇敢',     wrong:['伤心','安静','寒冷'], hint:'b 开头，不怕困难',   eg:'Dia ___ menghadapi cabaran.' },
+  { word:'rajin',    meaning:'勤劳',     wrong:['睡觉','骄傲','迟到'], hint:'r 开头，勤快做事',   eg:'Murid ___ membuat kerja rumah.' },
+  { word:'sabar',    meaning:'有耐心',   wrong:['生气','贪心','糊涂'], hint:'s 开头，不急、慢慢等',eg:'Ibu ___ mengajar anaknya.' },
+  { word:'ramah',    meaning:'友善',     wrong:['冷漠','危险','沉重'], hint:'r 开头，对人亲切',   eg:'Cikgu ___ kepada murid.' },
+  { word:'sopan',    meaning:'有礼貌',   wrong:['粗鲁','胆小','肮脏'], hint:'s 开头，懂得尊重',   eg:'Anak ___ menghormati orang tua.' },
+  { word:'bijak',    meaning:'聪明',     wrong:['笨拙','软弱','悲伤'], hint:'b 开头，头脑灵',     eg:'Pelajar ___ menyelesaikan masalah.' },
+  { word:'setia',    meaning:'忠诚',     wrong:['背叛','慌张','疲倦'], hint:'s 开头，一直忠心',   eg:'Anjing ___ kepada tuannya.' },
+  { word:'tabah',    meaning:'坚强不屈', wrong:['脆弱','吝啬','马虎'], hint:'t 开头，遇苦不倒',   eg:'Dia ___ menghadapi kesusahan.' },
+  { word:'ikhlas',   meaning:'真诚',     wrong:['假意','嫉妒','骄横'], hint:'i 开头，真心不求回报',eg:'Dia ___ membantu rakan.' },
+  { word:'yakin',    meaning:'有信心',   wrong:['怀疑','害羞','疲惫'], hint:'y 开头，相信自己',   eg:'Dia ___ akan berjaya.' },
 ];
+const wordByName = {}; WORDS.forEach(w => wordByName[w.word] = w);
 
-/* ---------- 商店装备（原创，纯装饰 + 成就感）---------- */
+/* ---------- 装备（穿上身上看得到）---------- */
 const ITEMS = [
-  { id:'hat',    ic:'🎩', nm:'帽子',   price:30,  slot:'hat' },
-  { id:'crown',  ic:'👑', nm:'皇冠',   price:120, slot:'hat' },
-  { id:'sword',  ic:'⚔️', nm:'宝剑',   price:50,  slot:'weapon' },
-  { id:'shield', ic:'🛡️', nm:'盾牌',   price:70,  slot:'weapon' },
-  { id:'cape',   ic:'🦸', nm:'披风',   price:90,  slot:'hat' },
-  { id:'star',   ic:'⭐', nm:'星星',   price:40,  slot:'weapon' },
+  { id:'cap',   ic:'🧢', nm:'鸭舌帽', price:25,  slot:'hat' },
+  { id:'crown', ic:'👑', nm:'皇冠',   price:120, slot:'hat' },
+  { id:'wizard',ic:'🎩', nm:'魔法帽', price:60,  slot:'hat' },
+  { id:'sword', ic:'⚔️', nm:'宝剑',   price:45,  slot:'weapon' },
+  { id:'shield',ic:'🛡️', nm:'盾牌',   price:65,  slot:'weapon' },
+  { id:'cape',  ic:'🦸', nm:'披风',   price:90,  slot:'cape' },
 ];
+const itemById = id => ITEMS.find(i=>i.id===id);
 
-/* ---------- 地图（# 墙 / . 草地 / P 起点 / M 怪物 / B Boss）---------- */
-const MAP_ROWS = [
-  '############',
-  '#P...#....B#',
-  '#.##.#.##.##',
-  '#.#M.#..#M.#',
-  '#.#..##.#..#',
-  '#M...M..#..#',
-  '#.######.#.#',
-  '############',
-];
-const COLS = MAP_ROWS[0].length, ROWS = MAP_ROWS.length;
-const ENEMY_FACES = ['👾','👹','🐉','👻','🦂','🧟'];
+/* ---------- Chapter 1（加关卡只改这里）----------
+   每个 level：type 决定题型；enemies = 路上的怪（x 像素位置 + 脸）；len = 路长 */
+const CHAPTER = {
+  name:'Bab 1 · 森林', len:0,
+  levels:[
+    { type:'choice', len:760,  enemies:[{x:420,face:'🐌'},{x:640,face:'🦂'}] },
+    { type:'choice', len:820,  enemies:[{x:360,face:'🐍'},{x:560,face:'🦂'},{x:720,face:'👾'}] },
+    { type:'cloze',  len:780,  enemies:[{x:420,face:'🦇'},{x:660,face:'🕷️'}] },
+    { type:'cloze',  len:840,  enemies:[{x:380,face:'👹'},{x:580,face:'🐺'},{x:740,face:'👾'}] },
+    { type:'choice', len:760,  enemies:[{x:440,face:'🧟'},{x:660,face:'👹'}] },
+    { type:'boss',   len:520,  enemies:[] },
+  ]
+};
 
-/* ---------- 状态 ---------- */
-const SAVE_KEY = 'kataquest_save_v1';
-let state, encounterCount = 0, battle = null;
+/* ---------- 状态 / 存档 ---------- */
+const SAVE_KEY = 'kataquest_save_v2';
+const VIEW_W = 460, HERO_HOME = 110, SPEED = 3.2;
+let state, scene, world, hero, raf, keyDir = 0, walking = false, busy = false, enc = 0;
 
 function freshState(){
-  const words = {};
-  WORDS.forEach(w => words[w.word] = { seen:0, correct:0, nextReview:0 });
-  // 找起点 + 怪物
-  let start = {x:1,y:1}; const enemies = [];
-  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
-    const c = MAP_ROWS[y][x];
-    if(c==='P') start = {x,y};
-    if(c==='M') enemies.push({ id:'e'+x+'_'+y, x, y, face:ENEMY_FACES[enemies.length%ENEMY_FACES.length], maxHp:2, hp:2, dead:false });
-  }
-  return { version:1, pos:{...start}, hp:5, maxHp:5, level:1, exp:0, expNext:30,
-           coins:0, owned:[], equipped:{hat:null,weapon:null}, words, enemies, bossDead:false };
+  const words = {}; WORDS.forEach(w => words[w.word] = { seen:0, correct:0, nextReview:0 });
+  return { version:2, levelIdx:0, posX:HERO_HOME, hp:5, maxHp:5, level:1, exp:0, expNext:30,
+           coins:0, owned:[], equipped:{hat:null,weapon:null,cape:null}, words,
+           levelEnemies:null, bossDead:false };
 }
-
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
-function load(){
-  try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.version===1) return s; }catch(e){}
-  return null;
-}
+function load(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s&&s.version===2) return s; }catch(e){} return null; }
 
-/* ---------- 渲染地图 ---------- */
-const mapEl = document.getElementById('map');
-function buildMap(){
-  mapEl.style.gridTemplateColumns = 'repeat('+COLS+',1fr)';
-  mapEl.innerHTML = '';
-  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
-    const c = MAP_ROWS[y][x];
-    const t = document.createElement('div');
-    t.className = 'tile ' + (c==='#' ? 't-wall' : 't-grass') + ((x+y)%2 && c!=='#' ? ' alt':'');
-    t.dataset.x = x; t.dataset.y = y;
-    mapEl.appendChild(t);
+/* ---------- 建当前 level 的横版世界 ---------- */
+function buildLevel(){
+  const lv = CHAPTER.levels[state.levelIdx];
+  world.style.width = lv.len + 'px';
+  // 清掉旧元素（保留 ground + hero）
+  [...world.querySelectorAll('.cloud,.tree,.flag,.enemy')].forEach(e=>e.remove());
+  // 云、树装饰
+  for(let i=0;i<4;i++){ const c=document.createElement('div'); c.className='cloud'; c.textContent='☁️';
+    c.style.left=(80+i*200)+'px'; c.style.top=(15+(i%2)*26)+'px'; world.appendChild(c); }
+  for(let i=0;i<5;i++){ const t=document.createElement('div'); t.className='tree'; t.textContent= i%2?'🌳':'🌲';
+    t.style.left=(40+i*170)+'px'; world.appendChild(t); }
+  // 怪物（用存档里的状态，否则新建）
+  if(!state.levelEnemies){
+    state.levelEnemies = lv.enemies.map((e,i)=>({ id:i, x:e.x, face:e.face, hp:2, dead:false }));
   }
-}
-function tileAt(x,y){ return mapEl.children[y*COLS + x]; }
-
-function renderActors(){
-  document.querySelectorAll('.actor').forEach(a => a.remove());
-  // 怪物
-  state.enemies.forEach(e => {
+  state.levelEnemies.forEach(e=>{
     if(e.dead) return;
-    const a = document.createElement('div'); a.className='actor'; a.textContent = e.face;
-    tileAt(e.x,e.y).appendChild(a);
+    const el=document.createElement('div'); el.className='enemy'; el.textContent=e.face;
+    el.style.left=e.x+'px'; el.dataset.id=e.id; world.appendChild(el);
   });
-  // Boss
-  if(!state.bossDead){
-    for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(MAP_ROWS[y][x]==='B'){
-      const a = document.createElement('div'); a.className='actor'; a.textContent='🏰'; tileAt(x,y).appendChild(a);
-    }
-  }
-  // 玩家
-  const p = document.createElement('div'); p.className='actor';
-  const hat = state.equipped.hat ? itemById(state.equipped.hat).ic : '';
-  p.textContent = '🧒'; if(hat) p.textContent = hat==='👑'||hat==='🎩' ? '🧒' : '🧒';
-  tileAt(state.pos.x, state.pos.y).appendChild(p);
+  // 终点旗（boss 关放龙城堡）
+  const flag=document.createElement('div'); flag.className='flag';
+  flag.textContent = lv.type==='boss' ? '🏰' : '🚩';
+  flag.style.left=(lv.len-60)+'px'; world.appendChild(flag);
+  document.getElementById('levelTag').textContent = CHAPTER.name + ' · Level ' + (state.levelIdx+1) + (lv.type==='boss'?' · BOSS 🐲':'');
+  renderHero(); camera();
+}
+
+/* ---------- 角色换装 ---------- */
+function renderHero(){
+  const eq = state.equipped;
+  document.getElementById('lHat').textContent    = eq.hat    ? itemById(eq.hat).ic    : '';
+  document.getElementById('lWeapon').textContent = eq.weapon ? itemById(eq.weapon).ic : '';
+  document.getElementById('lCape').textContent   = eq.cape   ? itemById(eq.cape).ic   : '';
+  hero.style.left = state.posX + 'px';
+}
+function camera(){
+  const lv = CHAPTER.levels[state.levelIdx];
+  let cam = state.posX - HERO_HOME;
+  cam = Math.max(0, Math.min(cam, lv.len - VIEW_W));
+  world.style.transform = 'translateX(' + (-cam) + 'px)';
 }
 
 /* ---------- HUD ---------- */
 function renderHud(){
-  document.getElementById('lvl').textContent = 'Lv ' + state.level;
-  document.getElementById('coins').textContent = state.coins;
-  document.getElementById('hpbar').style.width = Math.max(0,(state.hp/state.maxHp*100)) + '%';
-  document.getElementById('expbar').style.width = (state.exp/state.expNext*100) + '%';
+  document.getElementById('lvl').textContent='Lv '+state.level;
+  document.getElementById('coins').textContent=state.coins;
+  document.getElementById('hpbar').style.width=Math.max(0,state.hp/state.maxHp*100)+'%';
+  document.getElementById('expbar').style.width=(state.exp/state.expNext*100)+'%';
 }
 
-/* ---------- 移动 ---------- */
-function isWall(x,y){ return x<0||y<0||x>=COLS||y>=ROWS || MAP_ROWS[y][x]==='#'; }
-function move(dx,dy){
-  if(anyOverlayOpen()) return;
-  const nx = state.pos.x+dx, ny = state.pos.y+dy;
-  if(isWall(nx,ny)) return;
-  // 撞怪？
-  const enemy = state.enemies.find(e => !e.dead && e.x===nx && e.y===ny);
-  if(enemy){ startBattle(enemy); return; }
-  // 撞 Boss？
-  if(MAP_ROWS[ny][nx]==='B' && !state.bossDead){
-    if(state.enemies.some(e=>!e.dead)){ toast('先打败所有小怪 👾'); return; }
-    startBoss(); return;
+/* ---------- 移动循环 ---------- */
+function startWalk(dir){ keyDir=dir; if(!walking){ walking=true; loop(); } }
+function stopWalk(){ keyDir=0; }
+function loop(){
+  if(keyDir!==0 && !busy){
+    const lv = CHAPTER.levels[state.levelIdx];
+    state.posX = Math.max(HERO_HOME, Math.min(state.posX + keyDir*SPEED, lv.len-40));
+    hero.classList.add('walk'); hero.style.transform = keyDir<0 ? 'scaleX(-1)' : 'scaleX(1)';
+    hero.style.left = state.posX + 'px'; camera();
+    checkEncounter();
+  } else { hero.classList.remove('walk'); }
+  if(walking) raf = requestAnimationFrame(loop);
+}
+function checkEncounter(){
+  const lv = CHAPTER.levels[state.levelIdx];
+  // 撞怪
+  for(const e of (state.levelEnemies||[])){
+    if(!e.dead && Math.abs(state.posX - e.x) < 36){ startBattle(e); return; }
   }
-  state.pos = {x:nx,y:ny}; renderActors(); save();
+  // 到终点
+  if(state.posX >= lv.len-70){
+    const aliveMon = (state.levelEnemies||[]).some(e=>!e.dead);
+    if(aliveMon){ toast('先打败前面的怪物 👾'); state.posX = lv.len-90; hero.style.left=state.posX+'px'; camera(); return; }
+    reachEnd();
+  }
+}
+function reachEnd(){
+  const lv = CHAPTER.levels[state.levelIdx];
+  if(lv.type==='boss'){ startBoss(); return; }
+  // 过关 → 下一 level
+  busy = true;
+  toast('过关！🚩 进入下一关');
+  state.levelIdx++; state.posX = HERO_HOME; state.levelEnemies = null; save();
+  setTimeout(()=>{ buildLevel(); busy=false; }, 700);
 }
 
-/* ---------- 选字（间隔重复核心）---------- */
-function pickWord(poolFilter){
-  const pool = WORDS.filter(poolFilter || (()=>true));
-  // 优先到期复习的（nextReview <= 现在），否则见得最少的
-  const due = pool.filter(w => state.words[w.word].nextReview <= encounterCount);
-  const list = due.length ? due : pool;
-  list.sort((a,b)=> state.words[a.word].seen - state.words[b.word].seen);
-  // 在前几个里随机，避免太死板
-  const top = list.slice(0, Math.min(3, list.length));
-  return top[Math.floor(Math.random()*top.length)];
+/* ---------- 选词（间隔重复）---------- */
+function pickWord(filter){
+  const pool = WORDS.filter(filter || (()=>true));
+  const due = pool.filter(w=> state.words[w.word].nextReview <= enc);
+  const list = (due.length?due:pool).slice().sort((a,b)=> state.words[a.word].seen - state.words[b.word].seen);
+  const top = list.slice(0, Math.min(3,list.length));
+  return top[Math.floor(Math.random()*top.length)] || WORDS[0];
 }
-function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
-/* ---------- 战斗 ---------- */
-const battleEl = document.getElementById('battle');
-function startBattle(enemy){ battle = { enemy, isBoss:false }; nextQuestion(); battleEl.classList.add('show'); }
-function startBoss(){
-  battle = { enemy:{ face:'🐲', maxHp:5, hp:5 }, isBoss:true };
-  document.getElementById('enemyFace').textContent='🐲';
-  nextQuestion(); battleEl.classList.add('show');
+/* ---------- 普通战斗（选择题 / 造句填空）---------- */
+const battleEl=document.getElementById('battle');
+function startBattle(enemy){
+  busy=true; battle={enemy, type:CHAPTER.levels[state.levelIdx].type};
+  document.getElementById('enemyFace').textContent=enemy.face;
+  document.getElementById('enemyHp').style.width=(enemy.hp/2*100)+'%';
+  nextQ(); battleEl.classList.add('show');
 }
-
-function nextQuestion(){
-  const e = battle.enemy;
-  document.getElementById('enemyFace').textContent = e.face;
-  document.getElementById('enemyHp').style.width = (e.hp/e.maxHp*100)+'%';
-  // Boss 只考已经答对过的字（胜利巡游）；普通怪考所有字（含到期复习）
-  const filter = battle.isBoss ? (w => state.words[w.word].correct > 0) : null;
-  const w = pickWord(filter) || WORDS[0];
-  battle.word = w; battle.tries = 0;
-  state.words[w.word].seen++;
-
-  document.getElementById('qWord').textContent = w.word;
-  document.getElementById('feedback').textContent = '';
-  document.getElementById('feedback').style.color = '';
-  const hb = document.getElementById('hintbox'); hb.classList.remove('show'); hb.textContent='';
+let battle=null;
+function nextQ(){
+  const e=battle.enemy; document.getElementById('enemyHp').style.width=(e.hp/2*100)+'%';
+  const w=pickWord(); battle.word=w; battle.tries=0; state.words[w.word].seen++;
+  document.getElementById('feedback').textContent='';
+  const hb=document.getElementById('hintbox'); hb.classList.remove('show'); hb.textContent='';
   document.getElementById('battleNext').classList.remove('show');
+  const opts=document.getElementById('opts'); opts.innerHTML='';
 
-  const opts = document.getElementById('opts'); opts.innerHTML='';
-  battle.options = shuffle([w.meaning, ...w.wrong]);
-  battle.options.forEach(opt => {
-    const b = document.createElement('div'); b.className='opt'; b.textContent=opt;
-    b.onclick = () => answer(b, opt);
-    opts.appendChild(b);
-  });
+  if(battle.type==='cloze'){
+    // 造句填空：句子挖空，选对的马来词
+    document.getElementById('qPrompt').textContent='把句子填完整（选对的字）：';
+    document.getElementById('qWord').innerHTML = w.eg.replace('___','<span class="blank">？</span>');
+    document.getElementById('qHint').textContent = '（这个空格的意思是：' + w.meaning + '）';
+    const wrongWords = shuffle(WORDS.filter(x=>x.word!==w.word)).slice(0,3).map(x=>x.word);
+    battle.options = shuffle([w.word, ...wrongWords]); battle.answer = w.word;
+  } else {
+    document.getElementById('qPrompt').textContent='这个马来字是什么意思？';
+    document.getElementById('qWord').textContent = w.word;
+    document.getElementById('qHint').textContent = '';
+    battle.options = shuffle([w.meaning, ...w.wrong]); battle.answer = w.meaning;
+  }
+  battle.options.forEach(o=>{ const b=document.createElement('div'); b.className='opt'; b.textContent=o;
+    b.onclick=()=>answer(b,o); opts.appendChild(b); });
 }
-
 function answer(btn, choice){
-  const w = battle.word, e = battle.enemy;
-  const correct = choice === w.meaning;
-  const ws = state.words[w.word];
-
-  if(correct){
-    btn.classList.add('correct');
-    document.querySelectorAll('.opt').forEach(o => o.style.pointerEvents='none');
-    const firstTry = battle.tries === 0;
-    const coin = firstTry ? 10 : 5, xp = firstTry ? 15 : 8;
-    ws.correct++;
-    // 间隔重复：答对推远（掌握越多推越远）
-    ws.nextReview = encounterCount + [2,4,8,16][Math.min(ws.correct,3)];
-    gainExp(xp); state.coins += coin; renderHud();
-    e.hp--; document.getElementById('enemyHp').style.width = Math.max(0,e.hp/e.maxHp*100)+'%';
-    const fb = document.getElementById('feedback');
-    fb.style.color='var(--good)'; fb.textContent = `Betul! 答对了 +${coin}🪙 +${xp}EXP`;
-    popConfetti();
-    if(e.hp<=0){ setTimeout(()=>winBattle(), 700); }
-    else { showNext('继续战斗 ▶'); }
+  const w=battle.word, e=battle.enemy, ws=state.words[w.word];
+  if(choice===battle.answer){
+    btn.classList.add('correct'); document.querySelectorAll('#opts .opt').forEach(o=>o.style.pointerEvents='none');
+    const first=battle.tries===0, coin=first?10:5, xp=first?15:8;
+    ws.correct++; ws.nextReview=enc+[2,4,8,16][Math.min(ws.correct,3)];
+    gainExp(xp); state.coins+=coin; renderHud(); popConfetti();
+    e.hp--; document.getElementById('enemyHp').style.width=Math.max(0,e.hp/2*100)+'%';
+    const fb=document.getElementById('feedback'); fb.style.color='var(--good)'; fb.textContent=`Betul! 答对了 +${coin}🪙 +${xp}EXP`;
+    if(e.hp<=0){ setTimeout(winBattle,700); } else showNext('继续战斗 ▶');
     save();
   } else {
-    // 答错：不扣任何东西
-    btn.classList.add('wrong');
-    battle.tries++;
-    ws.nextReview = encounterCount + 1; // 这个字很快回来复习
-    const fb = document.getElementById('feedback');
-    fb.style.color='var(--muted)';
-    if(battle.tries === 1){
-      // 第一次错：给提示 + 例句，可重试
-      fb.textContent = 'Belum tepat — 再试一次 💪';
-      const hb = document.getElementById('hintbox');
-      hb.innerHTML = '💡 提示：' + w.hint + '<br>📖 例句：<i>' + w.eg + '</i>';
+    btn.classList.add('wrong'); battle.tries++; ws.nextReview=enc+1;
+    const fb=document.getElementById('feedback'); fb.style.color='var(--muted)';
+    if(battle.tries===1){
+      fb.textContent='Belum tepat — 再试一次 💪';
+      const hb=document.getElementById('hintbox');
+      hb.innerHTML='💡 提示：'+w.hint+'<br>📖 '+w.eg.replace('___','<b>'+w.word+'</b>');
       hb.classList.add('show');
     } else {
-      // 第二次错：变成 2 选 1（去掉两个错的）
-      fb.textContent = '快了！只剩两个，再选 👀';
-      const keep = new Set([w.meaning, choice]);
-      document.querySelectorAll('.opt').forEach(o => { if(!keep.has(o.textContent)) o.classList.add('gone'); });
+      fb.textContent='快了！只剩两个 👀';
+      const keep=new Set([battle.answer, choice]);
+      document.querySelectorAll('#opts .opt').forEach(o=>{ if(!keep.has(o.textContent)) o.classList.add('gone'); });
     }
     save();
   }
 }
-
-function showNext(label){
-  const nx = document.getElementById('battleNext');
-  nx.textContent = label; nx.classList.add('show');
-  nx.onclick = () => nextQuestion();
-}
-
+function showNext(label){ const n=document.getElementById('battleNext'); n.textContent=label; n.classList.add('show'); n.onclick=nextQ; }
 function winBattle(){
-  if(battle.isBoss){ state.bossDead = true; save(); battleEl.classList.remove('show'); showWin(); return; }
-  battle.enemy.dead = true;
-  encounterCount++;
-  battleEl.classList.remove('show');
-  toast('打败怪物！👾💥');
-  renderActors(); save();
-  if(!state.enemies.some(e=>!e.dead)) toast('小怪清光了！去打 Boss 🏰');
+  battle.enemy.dead=true; enc++; battleEl.classList.remove('show'); busy=false;
+  document.querySelectorAll('.enemy').forEach(el=>{ if(+el.dataset.id===battle.enemy.id) el.remove(); });
+  toast('打败怪物！💥'); save();
 }
 
-function gainExp(n){
-  state.exp += n;
-  while(state.exp >= state.expNext){
-    state.exp -= state.expNext; state.level++; state.maxHp += 2; state.hp = state.maxHp;
-    state.expNext = Math.round(state.expNext * 1.4);
-    toast('升级！Lv ' + state.level + ' ❤️+2');
+/* ---------- Boss 喷火龙（计时，只考已会词，超时不致命）---------- */
+const bossEl=document.getElementById('boss');
+let bossState=null, bossTimer=null;
+function startBoss(){
+  busy=true; bossState={hp:5}; document.getElementById('bossHp').style.width='100%';
+  document.getElementById('bossFace').textContent='🐲';
+  bossEl.classList.add('show'); bossQ();
+}
+function bossQ(){
+  clearInterval(bossTimer);
+  document.getElementById('bossFb').textContent='';
+  document.getElementById('bossNext').classList.remove('show');
+  // 只考「已经答对过」的字（胜利巡游）；不够就退回全部
+  let w = pickWord(x=> state.words[x.word].correct>0);
+  bossState.word=w; state.words[w.word].seen++;
+  document.getElementById('bossWord').textContent='🔥 '+w.word+' 🔥';
+  const opts=document.getElementById('bossOpts'); opts.innerHTML='';
+  shuffle([w.meaning, ...w.wrong]).forEach(o=>{ const b=document.createElement('div'); b.className='opt'; b.textContent=o;
+    b.onclick=()=>bossAnswer(o); opts.appendChild(b); });
+  // 5 秒倒计时
+  let t=5000; const tb=document.getElementById('bossTimer'); tb.style.width='100%';
+  const t0=Date.now();
+  bossTimer=setInterval(()=>{
+    const left=t-(Date.now()-t0); tb.style.width=Math.max(0,left/t*100)+'%';
+    if(left<=0){ clearInterval(bossTimer); bossTimeout(); }
+  },80);
+}
+function bossAnswer(choice){
+  clearInterval(bossTimer);
+  const w=bossState.word, ws=state.words[w.word];
+  document.querySelectorAll('#bossOpts .opt').forEach(o=>o.style.pointerEvents='none');
+  if(choice===w.meaning){
+    ws.correct++; ws.nextReview=enc+8; gainExp(12); state.coins+=8; renderHud(); popConfetti();
+    bossState.hp--; document.getElementById('bossHp').style.width=Math.max(0,bossState.hp/5*100)+'%';
+    const fb=document.getElementById('bossFb'); fb.style.color='var(--good)'; fb.textContent='打中龙！🔥➡️🐉 +8🪙';
+    if(bossState.hp<=0){ setTimeout(()=>{ state.bossDead=true; save(); bossEl.classList.remove('show'); showWin(); },800); }
+    else bossNext('继续 🔥');
+    save();
+  } else {
+    // 答错：不扣资源，龙火擦过掉 1 血（不致命，最低留 1）
+    state.hp=Math.max(1,state.hp-1); renderHud();
+    const fb=document.getElementById('bossFb'); fb.style.color='var(--muted)';
+    fb.textContent='龙火擦过！没事 —— '+w.word+' = '+w.meaning+'。再来 💪';
+    bossNext('再喷一次 🔥');
   }
 }
+function bossTimeout(){
+  document.querySelectorAll('#bossOpts .opt').forEach(o=>o.style.pointerEvents='none');
+  const w=bossState.word; state.hp=Math.max(1,state.hp-1); renderHud();
+  const fb=document.getElementById('bossFb'); fb.style.color='var(--muted)';
+  fb.textContent='差一点！'+w.word+' = '+w.meaning+'。深呼吸，再来 💪';
+  bossNext('再喷一次 🔥');
+}
+function bossNext(label){ const n=document.getElementById('bossNext'); n.textContent=label; n.classList.add('show'); n.onclick=bossQ; }
 
-/* ---------- 商店 ---------- */
-function itemById(id){ return ITEMS.find(i=>i.id===id); }
-const shopEl = document.getElementById('shop');
+/* ---------- exp / 升级 ---------- */
+function gainExp(n){
+  state.exp+=n;
+  while(state.exp>=state.expNext){ state.exp-=state.expNext; state.level++; state.maxHp+=2; state.hp=state.maxHp;
+    state.expNext=Math.round(state.expNext*1.4); toast('升级！Lv '+state.level+' ❤️+2'); }
+}
+
+/* ---------- 商店（换装当场可见）---------- */
+const shopEl=document.getElementById('shop');
 function openShop(){
-  if(anyOverlayOpen()) return;
-  document.getElementById('shopCoins').textContent = state.coins;
-  const grid = document.getElementById('shopGrid'); grid.innerHTML='';
-  ITEMS.forEach(it => {
-    const owned = state.owned.includes(it.id);
-    const equipped = state.equipped[it.slot] === it.id;
-    const can = owned || state.coins >= it.price;
-    const d = document.createElement('div');
-    d.className = 'item' + (equipped?' equipped':owned?' owned':'') + (can?'':' cant');
-    d.innerHTML = `<div class="ic">${it.ic}</div><div class="nm">${it.nm}</div>` +
-      `<div class="pr">${equipped?'已穿戴':owned?'点击穿戴':('🪙 '+it.price)}</div>`;
-    d.onclick = () => buyOrEquip(it);
-    grid.appendChild(d);
+  if(document.querySelector('.overlay.show')) return;
+  document.getElementById('shopCoins').textContent=state.coins;
+  const grid=document.getElementById('shopGrid'); grid.innerHTML='';
+  ITEMS.forEach(it=>{
+    const owned=state.owned.includes(it.id), equipped=state.equipped[it.slot]===it.id, can=owned||state.coins>=it.price;
+    const d=document.createElement('div'); d.className='item'+(equipped?' equipped':owned?' owned':'')+(can?'':' cant');
+    d.innerHTML=`<div class="ic">${it.ic}</div><div class="nm">${it.nm}</div><div class="pr">${equipped?'已穿戴':owned?'点击穿':('🪙'+it.price)}</div>`;
+    d.onclick=()=>buyOrEquip(it); grid.appendChild(d);
   });
   shopEl.classList.add('show');
 }
 function buyOrEquip(it){
   if(!state.owned.includes(it.id)){
-    if(state.coins < it.price){ toast('金币不够，多答几题 💪'); return; }
-    state.coins -= it.price; state.owned.push(it.id); toast('买到 '+it.nm+' '+it.ic);
+    if(state.coins<it.price){ toast('金币不够，多答几题 💪'); return; }
+    state.coins-=it.price; state.owned.push(it.id); toast('买到 '+it.nm+' '+it.ic);
   }
-  state.equipped[it.slot] = (state.equipped[it.slot]===it.id) ? null : it.id;
-  renderHud(); renderActors(); save(); openShop();
+  state.equipped[it.slot]=(state.equipped[it.slot]===it.id)?null:it.id;
+  renderHud(); renderHero(); save(); openShop();
 }
 
 /* ---------- 胜利 ---------- */
 function showWin(){
-  const learned = WORDS.filter(w=>state.words[w.word].correct>0).length;
-  document.getElementById('winMsg').textContent =
-    `你靠自己学会了 ${learned} 个马来字 —— 这些字，你真的会了！👏`;
-  document.getElementById('win').classList.add('show');
-  popConfetti(true);
+  const learned=WORDS.filter(w=>state.words[w.word].correct>0).length;
+  document.getElementById('winMsg').textContent='Chapter 1 通关！你靠自己学会了 '+learned+' 个马来字 👏';
+  document.getElementById('win').classList.add('show'); popConfetti(true);
 }
 
-/* ---------- 小工具 ---------- */
-function anyOverlayOpen(){ return document.querySelector('.overlay.show') != null; }
-let toastTimer;
-function toast(msg){
-  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 1600);
-}
-
-/* 彩屑 */
-const cv = document.getElementById('confetti'), cx = cv.getContext('2d');
-function rs(){ cv.width=innerWidth; cv.height=innerHeight; } rs(); addEventListener('resize',rs);
-function popConfetti(big){
-  const n = big?140:50, bits=[];
-  const cols=['#f5b301','#4ec5ff','#6c5ce7','#22b573','#ff5d5d','#ff9f43'];
-  for(let i=0;i<n;i++) bits.push({x:innerWidth/2,y:big?innerHeight/2:innerHeight*0.35,
-    vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14-4,r:Math.random()*6+3,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*0.4});
-  let f=0;(function run(){ cx.clearRect(0,0,cv.width,cv.height); f++;
-    bits.forEach(b=>{ b.vy+=.35;b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr;
-      cx.save();cx.translate(b.x,b.y);cx.rotate(b.rot);cx.fillStyle=b.c;cx.fillRect(-b.r/2,-b.r/2,b.r,b.r*.6);cx.restore(); });
-    if(f<(big?150:70)) requestAnimationFrame(run); else cx.clearRect(0,0,cv.width,cv.height); })();
-}
+/* ---------- 工具 ---------- */
+let tt; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1500); }
+const cv=document.getElementById('confetti'),cx=cv.getContext('2d');
+function rsz(){ cv.width=innerWidth; cv.height=innerHeight; } rsz(); addEventListener('resize',rsz);
+function popConfetti(big){ const n=big?140:46,bits=[],cols=['#f5b301','#4ec5ff','#6c5ce7','#22b573','#ff5d5d','#ff9f43'];
+  for(let i=0;i<n;i++) bits.push({x:innerWidth/2,y:big?innerHeight/2:innerHeight*.32,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14-4,r:Math.random()*6+3,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4});
+  let f=0;(function r(){ cx.clearRect(0,0,cv.width,cv.height);f++; bits.forEach(b=>{ b.vy+=.35;b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr; cx.save();cx.translate(b.x,b.y);cx.rotate(b.rot);cx.fillStyle=b.c;cx.fillRect(-b.r/2,-b.r/2,b.r,b.r*.6);cx.restore(); }); if(f<(big?150:66)) requestAnimationFrame(r); else cx.clearRect(0,0,cv.width,cv.height); })(); }
 
 /* ---------- 输入 ---------- */
-addEventListener('keydown', e=>{
-  const k=e.key;
-  if(k==='ArrowUp'||k==='w') move(0,-1);
-  else if(k==='ArrowDown'||k==='s') move(0,1);
-  else if(k==='ArrowLeft'||k==='a') move(-1,0);
-  else if(k==='ArrowRight'||k==='d') move(1,0);
+document.querySelectorAll('.mbtn').forEach(b=>{
+  const dir=+b.dataset.dir;
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); startWalk(dir); });
+  b.addEventListener('pointerup',stopWalk); b.addEventListener('pointerleave',stopWalk); b.addEventListener('pointercancel',stopWalk);
 });
-document.querySelectorAll('#dpad button[data-dir]').forEach(b=>{
-  b.onclick = () => { const d=b.dataset.dir;
-    move(d==='left'?-1:d==='right'?1:0, d==='up'?-1:d==='down'?1:0); };
-});
-document.getElementById('openShop').onclick = openShop;
-document.getElementById('closeShop').onclick = () => shopEl.classList.remove('show');
-document.getElementById('resetBtn').onclick = () => { if(confirm('重来一局？目前进度会清掉。')){ localStorage.removeItem(SAVE_KEY); init(true); } };
-document.getElementById('playAgain').onclick = () => { localStorage.removeItem(SAVE_KEY); document.getElementById('win').classList.remove('show'); init(true); };
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='a') startWalk(-1); else if(e.key==='ArrowRight'||e.key==='d') startWalk(1); });
+addEventListener('keyup',e=>{ if(['ArrowLeft','ArrowRight','a','d'].includes(e.key)) stopWalk(); });
+document.getElementById('openShop').onclick=openShop;
+document.getElementById('closeShop').onclick=()=>shopEl.classList.remove('show');
+document.getElementById('resetBtn').onclick=()=>{ if(confirm('重来一局？进度会清掉。')){ localStorage.removeItem(SAVE_KEY); init(true); } };
+document.getElementById('nextChapterBtn').onclick=()=>{ localStorage.removeItem(SAVE_KEY); document.getElementById('win').classList.remove('show'); init(true); };
 
 /* ---------- 启动 ---------- */
 function init(fresh){
-  state = (!fresh && load()) || freshState();
-  encounterCount = state.enemies.filter(e=>e.dead).length;
-  buildMap(); renderActors(); renderHud();
+  state=(!fresh&&load())||freshState();
+  enc=0; busy=false; walking=false; keyDir=0;
+  scene=document.getElementById('scene'); world=document.getElementById('world'); hero=document.getElementById('hero');
+  if(state.bossDead){ showWin(); }
+  buildLevel(); renderHero(); renderHud();
 }
 init(false);
 </script>
